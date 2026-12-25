@@ -20,11 +20,16 @@ let mut console = Megadrive::new(rom, Region::Usa).unwrap();
 console.run_frame();
 ```
 
-To look at what a ROM does:
+To look at what a ROM does, or save a frame:
 
 ```sh
 cargo run --release --example trace -- game.bin 200
+cargo run --release --example screenshot -- game.bin 120 shot.ppm
 ```
+
+`tools/demo_rom.py demo.bin` builds a small demo cartridge (DMA of tiles,
+palettes, maps and sprites, a scrolling plane, a vertical interrupt
+handler) to try both.
 
 ## Status
 
@@ -32,7 +37,7 @@ cargo run --release --example trace -- game.bin 200
 |---|---|
 | 1. CPU crates on crates.io | ready, `cpu-m68k` and `cpu-z80` 0.1.0 (git until published) |
 | 2. Machine skeleton: memory maps, Z80 handover, I/O, scheduling | done |
-| 3. VDP: DMA, planes, window, sprites, line rendering | registers, memories, ports, line timing and interrupts done |
+| 3. VDP: DMA, planes, window, sprites, line rendering | done; shadow/highlight, 240-line mode, DMA timing to do |
 | 4. Controllers | 3-button pad done; 6-button to do |
 | 5. Sound: SN76489 PSG, then YM2612 | to do |
 
@@ -48,10 +53,17 @@ cargo run --release --example trace -- game.bin 200
 - **VDP**: 24 registers, VRAM/CRAM/VSRAM through the data port, status, HV
   counter, 262 or 313 lines of 3420 clocks, vertical (level 6) and horizontal
   (level 4) interrupts, Z80 interrupt at vertical blanking
+- **DMA**: from the 68000 bus (cartridge, RAM) to VRAM, CRAM and VSRAM,
+  VRAM fill and VRAM copy; transfers are instant for now
+- **Rendering**, line by line into a 320x224 RGB frame buffer: H40/H32,
+  planes A and B (32/64/128 cells, full/cell/line horizontal scroll,
+  full/2-cell vertical scroll), window, sprites (link list, 20 or 16 per
+  line, flips, sizes up to 4x4), priorities, backdrop
 - **I/O**: version register by region, 3-button pads with the TH select line
 - **Cartridge header**: system, titles, serial, regions, checksum
 
-Not yet: DMA, rendering, sound (the YM2612 reads as never busy), SRAM,
+Not yet: shadow/highlight, interlace and 240-line modes, sprite masking and
+overflow flags, DMA timing, sound (the YM2612 reads as never busy), SRAM,
 6-button pads, TMSS, SMD-interleaved images.
 
 ## Tests
@@ -59,7 +71,10 @@ Not yet: DMA, rendering, sound (the YM2612 reads as never busy), SRAM,
 `cargo test` runs small hand-assembled cartridges (`tests/boot.rs`): work RAM
 mirror, version register and pad, a Z80 program loaded and released by the
 68000, the Z80 reading the cartridge through its bank, one vertical interrupt
-per frame, VRAM and CRAM writes, the length of a frame.
+per frame, VRAM and CRAM writes, DMA from the cartridge, the length of a
+frame. `tests/video.rs` drives the VDP through its ports and checks the
+pixels: backdrop, tile and scrolling, flips and palettes, priorities,
+sprites, window, VRAM fill and copy.
 
 ## License
 

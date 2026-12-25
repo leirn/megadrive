@@ -85,6 +85,17 @@ impl Megadrive {
         &self.system.vdp
     }
 
+    /// The last frame as 0RGB pixels, rows of [`vdp::SCREEN_WIDTH`] of which
+    /// the first [`Megadrive::screen_width`] are used.
+    pub fn frame_buffer(&self) -> &[u32] {
+        self.system.vdp.frame_buffer()
+    }
+
+    /// 320 or 256 pixels, as the game selected.
+    pub fn screen_width(&self) -> usize {
+        self.system.vdp.screen_width()
+    }
+
     /// 68000 work RAM.
     pub fn ram(&self) -> &[u8; 0x10000] {
         &self.system.ram

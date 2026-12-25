@@ -20,7 +20,7 @@
 
 use crate::cartridge::Cartridge;
 use crate::io::Io;
-use crate::vdp::Vdp;
+use crate::vdp::{DmaRequest, Vdp};
 use cpu_m68k::cpu_bus::Bus16;
 use cpu_z80::cpu_bus::{Bus8, IoBus};
 
@@ -123,9 +123,27 @@ impl System {
     fn write_word_vdp(&mut self, addr: u32, value: u16) {
         match addr & 0x1f {
             0x00..=0x03 => self.vdp.write_data(value),
-            0x04..=0x07 => self.vdp.write_control(value),
+            0x04..=0x07 => {
+                self.vdp.write_control(value);
+                if let Some(request) = self.vdp.take_dma_request() {
+                    self.run_dma(request);
+                }
+            }
             _ => {}
         }
+    }
+
+    /// DMA from the 68000 bus to VRAM, CRAM or VSRAM. The source address
+    /// wraps within its 128 KB block.
+    fn run_dma(&mut self, request: DmaRequest) {
+        let block = request.source & !0x1_ffff;
+        let mut offset = request.source & 0x1_ffff;
+        for _ in 0..request.length {
+            let word = self.read_word(block | offset);
+            self.vdp.dma_write(word);
+            offset = (offset + 2) & 0x1_ffff;
+        }
+        self.vdp.finish_dma(request);
     }
 
     // -------------------------------------------------------------- Z80

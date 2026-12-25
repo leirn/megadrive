@@ -219,3 +219,31 @@ fn frame_length_matches_the_master_clock() {
     // 262 lines of 3420 clocks, give or take one 68000 instruction
     assert!(frame.abs_diff(262 * 3420) < 100, "{frame}");
 }
+
+#[test]
+fn dma_from_the_cartridge_to_vram() {
+    let code = program(&[
+        move_w_imm_abs(0x8154, 0xc0_0004), // DMA enabled
+        move_w_imm_abs(0x8f02, 0xc0_0004),
+        // 16 words from 0x1400 (in words: 0x000A00)
+        move_w_imm_abs(0x9310, 0xc0_0004),
+        move_w_imm_abs(0x9400, 0xc0_0004),
+        move_w_imm_abs(0x9500, 0xc0_0004),
+        move_w_imm_abs(0x960a, 0xc0_0004),
+        move_w_imm_abs(0x9700, 0xc0_0004),
+        // VRAM write at 0x0020 with DMA (code bit 5)
+        move_w_imm_abs(0x4020, 0xc0_0004),
+        move_w_imm_abs(0x0080, 0xc0_0004),
+    ]);
+    let mut rom = cartridge(&code, &[RTE]);
+    for (i, byte) in rom[0x1400..0x1420].iter_mut().enumerate() {
+        *byte = 0x10 + i as u8;
+    }
+    let expected = rom[0x1400..0x1420].to_vec();
+    let mut console = Megadrive::new(rom, Region::Usa).unwrap();
+    for _ in 0..9 {
+        console.step();
+    }
+    assert_eq!(&console.vdp().vram[0x20..0x40], &expected[..]);
+    assert_eq!(console.vdp().regs[19], 0, "length counted down");
+}
