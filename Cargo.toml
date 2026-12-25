@@ -13,3 +13,20 @@ categories = ["emulators"]
 # Pinned on git until 0.1.0 is on crates.io
 cpu-m68k = { version = "0.1.0", git = "https://github.com/leirn/cpu-m68k", rev = "c6852d1567804f3d97f1bc3ff1764d0927a59318" }
 cpu-z80 = { version = "0.1.0", git = "https://github.com/leirn/cpu-z80", rev = "a2ceae09a865214a51c2cd376d3bd976dc133a1c" }
+
+# The window, sound-less for now, with keyboard and game controllers.
+# `cargo build --no-default-features` builds the library alone (no SDL2).
+sdl2 = { version = "0.39", default-features = false, features = ["raw-window-handle"], optional = true }
+retro-render = { version = "0.1.2", optional = true }
+
+[features]
+default = ["frontend"]
+frontend = ["dep:sdl2", "dep:retro-render"]
+
+[[bin]]
+name = "megadrive"
+path = "src/bin/megadrive/main.rs"
+required-features = ["frontend"]
+
+[profile.release]
+codegen-units = 1

@@ -20,6 +20,33 @@ let mut console = Megadrive::new(rom, Region::Usa).unwrap();
 console.run_frame();
 ```
 
+## Playing
+
+```sh
+cargo run --release -- game.bin            # --region eu or jp for the others
+```
+
+The window needs SDL2 (`libsdl2-dev` on Debian/Ubuntu) and a GPU, through
+[retro-render](https://crates.io/crates/retro-render). No sound yet.
+
+Game controllers work through SDL: a PS4 pad, or any other SDL knows (PS5,
+Xbox, Switch Pro...), hot-plugging included. The first pad is player 1, the
+second player 2; the keyboard drives player 1.
+
+| Mega Drive | Keyboard | PS4 controller      |
+|------------|----------|---------------------|
+| D-pad      | Arrows   | D-pad or left stick |
+| A          | A        | Square              |
+| B          | S        | Cross               |
+| C          | D        | Circle              |
+| Start      | Return   | Options             |
+
+Other keys: P pause, R reset, Escape or Q quit.
+
+`cargo build --no-default-features` builds the library alone, without SDL2.
+
+## Tools
+
 To look at what a ROM does, or save a frame:
 
 ```sh
@@ -38,7 +65,7 @@ handler) to try both.
 | 1. CPU crates on crates.io | ready, `cpu-m68k` and `cpu-z80` 0.1.0 (git until published) |
 | 2. Machine skeleton: memory maps, Z80 handover, I/O, scheduling | done |
 | 3. VDP: DMA, planes, window, sprites, line rendering | done; shadow/highlight, 240-line mode, DMA timing to do |
-| 4. Controllers | 3-button pad done; 6-button to do |
+| 4. Controllers | 3-button pad, keyboard and game controllers (PS4...) in the window; 6-button to do |
 | 5. Sound: SN76489 PSG, then YM2612 | to do |
 
 ### In place
